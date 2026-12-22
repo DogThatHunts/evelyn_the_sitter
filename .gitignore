@@ -4,3 +4,6 @@ node_modules/
 .env
 /images/placeholders/
 
+
+# Market research (analysis data/scripts; not part of the public site)
+/market-research/

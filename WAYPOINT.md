@@ -57,6 +57,14 @@ evelyn_the_sitter/
 │   ├── reviews.html          # Client testimonials
 │   ├── contact.html          # Contact form (mock)
 │   └── join.html             # Join Our Team recruitment
+├── market-research/          # NYC dog-care gap analysis (2026-12-22); NOT part of the site, git-ignored
+│   ├── analyze.py            # Scoring script (reads data/, writes analysis.json)
+│   ├── prep_artifact.py      # analysis.json -> zips_scored.json (+borough) and supply_summary.json
+│   ├── boros_simplified.json # Borough outlines used by the artifact map
+│   ├── data/                 # dogs.json (NYC licenses by ZIP) + tile*.json (OpenStreetMap providers)
+│   ├── zips_scored.json      # Output: 180 ZIPs with gap scores
+│   ├── supply_summary.json   # Output: provider/dog totals
+│   └── grok_prompt_unused.txt # Prompt prepared for Grok (account had no credits)
 ├── .gitignore
 ├── README.md                 # Project overview
 ├── WAYPOINT.md               # This file
@@ -173,6 +181,35 @@ c05a36e Initial project setup
 3. *"Best investment we've made for our pets' happiness. The team is incredible."* — Sarah K., Cincinnati
 4. *"Our senior dog looks forward to adventure visits. Evelyn's care has added years of joy to his life."* — Robert M.
 
+## Market Research: NYC Dog Care Gaps (2026-12-22)
+
+**Goal:** find Greater NYC areas where demand for dog sitting/grooming is underserved by existing providers, ending in a heatmap artifact.
+
+**Deliverable:** private artifact "NYC Dog Care: Where Demand Outruns Supply" — https://claude.ai/artifact/G4Ejg9g2rZckdpvZfVjnHG (heatmap by ZIP, service toggle, top-15 shortlist, caveats). Private to the owner until shared. 2026-12-22 update: map is clipped to labeled borough outlines (NYC Open Data Borough Boundaries `gthc-hcne`, simplified, stored as the artifact's `boros` dataset), and a slider over the heat bar hides map areas and ZIP dots scoring below the chosen gap score (the top-15 table is unaffected).
+
+**Method (all in `market-research/`):**
+- Demand = active NYC dog licenses per owner ZIP (NYC Open Data `nu7n-tubp`, licenses expiring after 2026-01-01; data runs through 2025-12-31 issuance). ZIPs with fewer than **30** licenses are excluded (cutoff lowered from 100 on 2026-12-22; added 11 ZIPs, only one in Manhattan: 10162).
+- Supply = groomers (`shop=pet_grooming`) and boarders (`amenity=animal_boarding`) from OpenStreetMap via Overpass: 208 listings (127 grooming, 81 boarding). Each ZIP's supply uses a distance-weighted count (sigma 1.5 km) of providers near the ZIP centroid.
+- Gap score = percentile (0-100) of licensed dogs per weighted nearby provider; separate scores for grooming, boarding, and combined.
+- Result: 180 ZIPs, about 100,600 licensed dogs. Top combined-gap ZIPs: 10463 (Bronx), 11234 (Brooklyn), 10462 (Bronx), 10312 (Staten Island), 10461 (Bronx), 10465 (Bronx), 10473 (Bronx), 10314 (Staten Island), 11385 (Queens), 10471 (Bronx). The artifact shows the top 15.
+
+**Known limits (important):**
+- OSM has far fewer providers than really exist, so low-supply ZIPs partly reflect unmapped businesses. Independent sitters/walkers (Rover, Wag) are not captured by any free source.
+- Licensed dogs (about 100k) badly undercount the ~425,000 NYC dogs cited by StreetEasy from NYC EDC; compliance likely varies by neighborhood.
+- Five boroughs only. Long Island, Westchester and New Jersey are not covered: only NYC licenses dogs, and the Census API now needs a free key (not obtained).
+- Supply is assigned by distance from ZIP centroids, not ZIP boundaries. Treat results as a lead list to spot-check on Google Maps/Yelp, not a confirmed shortage.
+- Grok CLI (`@xai-official/grok` 1.0.116, installed and signed in) was tried first but returned 402 (out of credits); none of the results use it. Web search found no current NYC groomer wait-time data.
+
+**To rerun:** `cd market-research && python3 -I analyze.py`. It also needs the Census ZCTA gazetteer (`2023_Gaz_zcta_national.txt`, from the 2023 Gazetteer ZIP on census.gov; not stored here): place it in `market-research/data/`. The script writes `analysis.json` to the current directory; the artifact also adds a `borough` field by ZIP prefix.
+
+**Deployment safeguard:** GitHub Pages serves `main`. `/market-research/` was added to `.gitignore` on 2026-12-22 (change is uncommitted), so `git add -A` will not pick it up. Remove that line only if the research is meant to be public.
+
+**Refreshing the artifact after a rerun:** `analyze.py` then `prep_artifact.py` produce `zips_scored.json` and `supply_summary.json`. Upload them with the artifact tools as assets and repoint `datasets/zips` and `datasets/supply` at the new `/_blob/` URLs (the artifact's `boros` dataset needs no change; its source is `boros_simplified.json`). The artifact slug is `79ecc6b3-e3ab-4f2e-a084-ee35d87b7093`. Page code lives in the artifact's `files/index.html`, not on disk.
+
+**Environment state at 2026-12-22:** Grok CLI installed (`npm i -g @xai-official/grok`, v1.0.116) and signed in, but out of credits (402). Headless use needs `--allow WebFetch --allow WebSearch`, `--disallowed-tools bash,write,edit`, and `--permission-mode dontAsk`, or it stalls on approvals. Mac mini reachable as `ssh macmini` (Ollama on port 11434; load average was very high when last checked). Census API now needs a key; Overpass is often at capacity (use small tiles, a `User-Agent`, and retries).
+
+**Open follow-ups:** get a free Census API key to extend to the suburbs; retry Overpass for the missing tile (Nassau/west Suffolk); top up Grok credits for a second opinion; spot-check the top 15 ZIPs.
+
 ## Notes for Continuation
 
 - **IP Overlap:** Content/structure mirrors Sarah's site; currently for internal use only. Review for any direct copy before production deployment.
@@ -183,16 +220,19 @@ c05a36e Initial project setup
 
 ## Next Steps
 
-1. Build CSS stylesheet (reference Sarah's design)
-2. Create index.html homepage
-3. Build all 6 subpages (team, services, faq, reviews, contact, join)
-4. Integrate public domain images
-5. Test form interactions
-6. Review responsive design
-7. Finalize SEO metadata
-8. Git commit & push to GitHub
+**Website build:** complete and live (steps below were done in August 2026). Remaining optional items: mobile device testing; wiring forms to a real backend (Formspree/Basin); IP-overlap review before any production use.
+
+**Market research plan (as of 2026-12-22), in priority order:**
+1. Spot-check the top 15 ZIPs on Google Maps/Yelp for real groomer and boarder counts (the OSM supply data is thin, so this is the main validity check).
+2. Retry the Overpass tile for Nassau/west Suffolk (`40.55,-73.50,40.80,-73.00`, previously failed) and re-run `analyze.py`.
+3. Get a free Census API key (user signs up; do not use their email without asking) to add households/income and extend demand estimates to Long Island, Westchester and northern NJ, flagged low confidence.
+4. Top up Grok credits and rerun `market-research/grok_prompt_unused.txt` headless as a second opinion (see environment notes above).
+5. Decide whether to share the artifact; it is private to the owner now.
+6. Commit the doc and `.gitignore` changes when the user asks (nothing from this session is committed).
+
+*Original build steps (done):* CSS stylesheet, index.html, six subpages, public domain images, form handlers, responsive review, SEO metadata, git push.
 
 ---
 
-**Last Updated:** 2026-08-13  
-**Maintained By:** Claude Haiku 4.5
+**Last Updated:** 2026-12-22 (added NYC market research section)  
+**Maintained By:** Claude Haiku 4.5 (site build); Claude Sonnet 5.5 (market research)

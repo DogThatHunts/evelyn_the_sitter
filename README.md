@@ -23,6 +23,7 @@ python3 -m http.server 8000
 ├── js/script.js             # Interactivity
 ├── images/                  # Photos (placeholders for public domain images)
 ├── pages/                   # Subpages (team, services, faq, reviews, contact, join)
+├── market-research/         # NYC dog-care gap analysis (not part of the site; git-ignored)
 ├── WAYPOINT.md              # Full project documentation
 ├── RESUME.md                # Resumption prompt
 └── README.md                # This file
@@ -49,6 +50,10 @@ python3 -m http.server 8000
 - ✓ 10 public domain images from Pexels (CC0 license)
 - ✓ All pages integrated with images
 - ✓ Git history with 10 commits
+
+## Market Research (2026-12-22)
+
+`market-research/` holds a separate analysis of where NYC dog sitting/grooming demand outruns listed supply (licensed dogs per nearby OpenStreetMap-listed groomer/boarder, by ZIP). It is preliminary and covers the five boroughs only. Method, limits and follow-ups are in the Market Research section of `WAYPOINT.md`; the heatmap is a private artifact linked there. **The folder is listed in `.gitignore` so it stays off the public site (GitHub Pages serves `main`); remove that line only if it should be public.**
 
 ## Brand
 
@@ -100,4 +105,4 @@ Internal use only. Facsimile created for learning/prototype purposes.
 ---
 
 **Built with:** Claude Haiku 4.5  
-**Last Updated:** 2026-08-13
+**Last Updated:** 2026-12-22 (market research added)
